@@ -32,6 +32,15 @@ end
     tree = bestbasistree(x, wt)
     xtb = wpt(x, wt, tree)
     @test iwpt(xtb, wt, tree) ≈ x
+
+    # limited number of levels
+    x = [sin(0.3 * i^2) for i in 1:64]
+    et = Wavelets.Threshold.ShannonEntropy()
+    for L in 1:3
+        tree = bestbasistree(x, wt, L)
+        best = minimum(Wavelets.Threshold.coefentropy(wpt(x, wt, maketree(64, l)), et, norm(x)) for l in 0:L)
+        @test Wavelets.Threshold.coefentropy(wpt(x, wt, tree), et, norm(x)) <= best + 1e-12
+    end
 end
 
 @testset "Matching pursuit" begin
