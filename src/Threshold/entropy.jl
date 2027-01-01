@@ -97,7 +97,7 @@ function bestbasistree(y::AbstractVector{T}, wt::DiscreteWavelet, tree::BitVecto
         if (i > 1 && !besttree[i>>1]) || !tree[i]  # parent is 0 or input tree-node is 0
             besttree[i] = false
         else
-            if entr_bf[i] <= bestsubtree_entropy(entr_bf, entr_af, i)
+            if entr_bf[i] <= bestsubtree_entropy(entr_bf, entr_af, tree, i)
                 besttree[i] = false
             else
                 besttree[i] = true
@@ -109,19 +109,21 @@ function bestbasistree(y::AbstractVector{T}, wt::DiscreteWavelet, tree::BitVecto
     return besttree::BitVector
 end
 
-# the entropy of best subtree
-function bestsubtree_entropy(entr_bf::Array, entr_af::Array, i::Int)
+# the entropy of best subtree within the input tree
+function bestsubtree_entropy(entr_bf::Array, entr_af::Array, tree::BitVector, i::Int)
     n = length(entr_bf)
     n_af = length(entr_af)
     @assert isdyadic(n + 1)
     @assert isdyadic(n_af)
     @assert n + 1 == n_af << 1
 
+    tree[i] || return entr_bf[i]  # node is not split
+
     if n < (i << 1)  # bottom of tree
         sum = entr_af[i-n_af+1]
     else
-        sum = bestsubtree_entropy(entr_bf, entr_af, i << 1)
-        sum += bestsubtree_entropy(entr_bf, entr_af, i << 1 + 1)
+        sum = bestsubtree_entropy(entr_bf, entr_af, tree, i << 1)
+        sum += bestsubtree_entropy(entr_bf, entr_af, tree, i << 1 + 1)
     end
 
     lowestentropy = min(entr_bf[i], sum)
